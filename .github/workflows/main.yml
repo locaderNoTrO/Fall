@@ -1,0 +1,68 @@
+name: NoTrO fall - Unzip & Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: |
+          if [ -f NoTrO-fall.zip ]; then
+            unzip -o NoTrO-fall.zip -d .
+            rm NoTrO-fall.zip
+            rm -f .github/workflows/build.yml
+            git config user.name "github-actions"
+            git config user.email "actions@github.com"
+            git add -A
+            git commit -m "Unzip NoTrO fall" || true
+            git push || true
+          fi
+          ls
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Build web
+        run: |
+          npm install
+          npm run build
+
+      - name: Make Android app
+        run: |
+          rm -rf android
+          npx cap add android
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' $M
+          S=android/app/src/main/res/values/styles.xml
+          sed -i '/name="AppTheme.NoActionBar"/a\        <item name="android:windowFullscreen">true</item>' $S
+          sed -i '/name="AppTheme.NoActionBarLaunch"/a\        <item name="android:windowFullscreen">true</item>' $S
+          npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Rename
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk NoTrO-fall.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoTrO-fall-apk
+          path: NoTrO-fall.apk
+          
