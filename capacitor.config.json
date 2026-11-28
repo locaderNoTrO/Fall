@@ -1,0 +1,6 @@
+{
+  "appId": "com.notro.fall",
+  "appName": "NoTrO fall",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#9cc4ef" }
+}
